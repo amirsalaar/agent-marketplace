@@ -1,5 +1,6 @@
 ---
 name: sdlc-delivery
+license: Apache-2.0
 description: Deliver a non-trivial feature or fix through a Git-aware, evidence-driven SDLC loop with planning, implementation, verification, review, and safe ship gates. Use when the user asks to take a goal through a draft PR or verified delivery branch.
 compatibility: Requires Git and Node.js. Optional council paths require installed `ac-core:council`, or authenticated Claude and Gemini CLIs.
 ---

@@ -1,6 +1,7 @@
 ---
 name: council
 version: 1.2.4
+license: Apache-2.0
 description: "Use when a user asks to convene a council, get opinions from GPT and Gemini, compare consequential options, debate, pressure-test or red-team a plan, or asks what they might be missing. Skip factual lookups, writing tasks, summaries, and low-stakes choices."
 compatibility: "Requires codex, agy, and claude CLIs on PATH or as verified executables in ~/.local/bin, each authenticated and configured, plus Python 3.9+. The Gemini seat uses agy's configured backend. Stdlib only, no pip install. A full run makes ten model calls, so it is slow and not cheap."
 ---

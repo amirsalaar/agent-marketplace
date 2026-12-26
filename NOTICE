@@ -1,0 +1,19 @@
+Agent Marketplace
+Copyright 2026 Amirsalar Sojoudi
+
+This product includes software and Agent Skills / Agent Plugins developed by
+Amirsalar Sojoudi (https://github.com/amirsalaar/agent-marketplace).
+
+Acknowledgments & Referenced Concepts
+-------------------------------------
+- `ac-council` draws conceptual inspiration from Andrej Karpathy's LLM Council
+  pattern (multi-model fan-out, anonymized peer ranking, deterministic tally).
+- `autonomous-swe` draws conceptual inspiration from Peter Steinberger's
+  dedicated-CLI-session agent workflow patterns.
+- `business-storytelling` applies concepts from *Everyday Business Storytelling*
+  by Janine Kurnoff and Lee Lazarus.
+- `eval-engineering` references public LLM evaluation methodology published by
+  Hamel Husain and Shreya Shankar.
+
+All third-party product names, trademarks, and referenced works belong to their
+respective owners and are cited solely for attribution and compatibility.

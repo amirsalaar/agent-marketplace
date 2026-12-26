@@ -1,5 +1,6 @@
 ---
 name: macos-cleanup
+license: Apache-2.0
 description: >
   Use when users mention disk space, full storage, a slow Mac, cleanup, or freeing
   space. Also trigger proactively for Homebrew installs, Terraform modules, VS Code

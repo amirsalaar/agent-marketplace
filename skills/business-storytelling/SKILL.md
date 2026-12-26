@@ -1,5 +1,6 @@
 ---
 name: business-storytelling
+license: Apache-2.0
 description: >
   Craft compelling business stories using the proven framework from "Everyday Business Storytelling" (Kurnoff & Lazarus). Use this skill whenever the user wants to communicate ideas, data, or recommendations more persuasively — including presentations, slide decks, executive updates, emails, one-pagers, project briefs, board updates, investor pitches, strategy memos, or any business communication that needs to land with an audience. Trigger this skill when users say things like "help me structure this presentation," "how do I present this data," "write a narrative for my update," "make this more compelling," "I need to pitch this idea," "turn this into a story," or "help me communicate this to leadership."
 ---

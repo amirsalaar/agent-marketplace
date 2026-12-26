@@ -1,6 +1,7 @@
 ---
 name: autonomous-swe
 version: 2.1.0
+license: Apache-2.0
 description: Use when asked to set up or run an autonomous planner/executor SWE lifecycle for a coding task through PR merge and deploy verification. Skip for questions, design-only work, or quick manual edits.
 ---
 

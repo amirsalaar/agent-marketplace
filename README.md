@@ -1,5 +1,7 @@
 # Agent Marketplace
 
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+
 A portable [Agent Plugins](https://agent-plugins.org) & [Agent Skills](https://agentskills.io) marketplace for **Claude Code**, **OpenAI Codex**, **GitHub Copilot CLI**, **Pi**, **Antigravity**, **Hermes**, and **[sksync](https://github.com/amirsalaar/sksync)**.
 
 ## Install
@@ -77,4 +79,4 @@ bun run test
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+Licensed under the **Apache License, Version 2.0** — see [LICENSE](./LICENSE) and [NOTICE](./NOTICE).

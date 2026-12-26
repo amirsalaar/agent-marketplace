@@ -1,6 +1,7 @@
 ---
 name: eval-engineering
 version: 1.0.0
+license: Apache-2.0
 description: Build evals for LLM products and agents. Two tracks. Product eval system - error analysis of real traces into a failure-mode taxonomy, code evaluators and LLM-as-judge validated against expert labels (TPR/TNR, corrected pass rates), RAG, multi-turn, and agent evals, CI regression suites, and production monitoring. Benchmark Tasks - reviewed Task Specs, controlled Environments, Verifiers, Harbor runs, calibration, and project World Knowledge Skills. Use whenever the user wants to evaluate, test, or measure an AI feature, chatbot, copilot, RAG pipeline, or agent; asks which eval metrics to track; wants to write or trust an LLM judge; has an eval dashboard nobody believes; wants to catch regressions from prompt or model changes; or mentions evals, vibe checks, error analysis, failure modes, golden datasets, judge calibration, benchmark design, Verifiers, or Harbor, even if they never say "eval".
 ---
 

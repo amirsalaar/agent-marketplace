@@ -12,7 +12,7 @@ description: >
   vague to research without clarification.
 metadata:
   version: "0.1.0"
-license: Proprietary
+license: Apache-2.0
 compatibility: For Codex and other non-Claude-Code harnesses. Requires the `claude` CLI on PATH.
 allowed-tools: Read, Glob, Grep, Bash(claude *), Bash(which *), Bash(command *), Bash(env *), Bash(timeout *), Bash(gtimeout *), Bash(nohup *), Bash(kill *), Bash(sleep *), Bash(cat *), Bash(mkdir *), Bash(ls *), Bash(find *), Bash(wc *), Bash(head *), Bash(tail *), Bash(printf *), Bash(python3 *)
 ---
