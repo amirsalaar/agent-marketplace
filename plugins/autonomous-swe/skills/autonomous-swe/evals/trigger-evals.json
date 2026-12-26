@@ -1,0 +1,22 @@
+[
+  { "query": "Run the full autonomous SWE lifecycle on ticket ENG-412: plan the architecture, implement in parallel worktrees, run E2E, do multi-agent PR review and auto-merge, then verify staging deploy.", "should_trigger": true },
+  { "query": "/swe-setup configure my preferred coding harnesses and set Claude for planner, Codex for executor, and Gemini for isolated reviewer.", "should_trigger": true },
+  { "query": "Set up autonomous-swe on this new MacBook and run doctor to make sure my harnesses, models, and workflow skills are ready.", "should_trigger": true },
+  { "query": "Take this webhook idempotency feature end to end from DAG planning through autonomous code review, CI green, merge, and post-deploy smoke verification.", "should_trigger": true },
+  { "query": "Configure autonomous-swe to use Claude inline for planning, GitHub Copilot CLI for execution, and load my Jira PR ops workflow skill on every run.", "should_trigger": true },
+  { "query": "Resume our paused autonomous-swe run `run-309` from REVIEW_GATE after pushing fixes to the PR branch.", "should_trigger": true },
+  { "query": "Our autonomous-swe run hit HALT_SAME_CAUSE on task T2. Help me inspect state.json and reopen it after I fix the test DB.", "should_trigger": true },
+  { "query": "Wire up autonomous-swe for this repository with a repo-profile.yaml and run a small bug fix through the planner/executor review gate to staging.", "should_trigger": true },
+  { "query": "Switch my autonomous-swe worker dispatch backend from native to orca so Claude can dispatch Codex executors and blind reviewers.", "should_trigger": true },
+  { "query": "Execute this refactor with inline planning, worktree isolation, Layer 1 anti-cheating checks, blind reviewers, and auto-rollback if staging fails.", "should_trigger": true },
+  { "query": "Explain how the authentication middleware works in src/auth/jwt.ts.", "should_trigger": false },
+  { "query": "Fix this one-line typo in README.md where 'recieve' is misspelled.", "should_trigger": false },
+  { "query": "Let's brainstorm two possible database schemas for multi-tenant billing—do not write any code yet.", "should_trigger": false },
+  { "query": "Review my teammate's open GitHub PR #118 and leave comments on potential edge cases.", "should_trigger": false },
+  { "query": "Run sksync sync to update all my installed third-party skills across harnesses.", "should_trigger": false },
+  { "query": "Deliver this feature through a human-gated draft PR using ac-sdlc (do not auto-merge).", "should_trigger": false },
+  { "query": "Audit this third-party skill URL from GitHub for prompt-budget ROI before I install it.", "should_trigger": false },
+  { "query": "Why did git rebase conflict on package-lock.json and how do I resolve it manually?", "should_trigger": false },
+  { "query": "Draw a quick Mermaid sequence diagram of OAuth2 PKCE for my slide deck.", "should_trigger": false },
+  { "query": "Write a single unit test for the parseDate helper in src/utils/date.ts.", "should_trigger": false }
+]

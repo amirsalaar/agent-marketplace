@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://autonomous-swe/schemas/state.schema.json",
+  "title": "Autonomous SWE Workflow Run State",
+  "type": "object",
+  "required": [
+    "run_id",
+    "task_summary",
+    "repo_root",
+    "base_branch",
+    "phase",
+    "counters",
+    "tasks",
+    "started_at",
+    "updated_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": { "type": "string", "minLength": 3, "pattern": "^[a-zA-Z0-9._-]+$" },
+    "task_summary": { "type": "string", "minLength": 1 },
+    "ticket_ref": { "type": ["string", "null"] },
+    "repo_root": { "type": "string", "minLength": 1 },
+    "base_branch": { "type": "string", "minLength": 1 },
+    "feature_branch": { "type": ["string", "null"] },
+    "resolved_config_sources": { "type": "array", "items": { "type": "string" } },
+    "dispatch_backend": { "type": "string", "enum": ["cli", "native", "orca"] },
+    "planner_mode": { "type": "string", "enum": ["inline", "delegated"] },
+    "role_assignments": { "type": ["object", "null"] },
+    "workflow_skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "resolved"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "purpose": { "type": ["string", "null"] },
+          "configured_path": { "type": ["string", "null"] },
+          "skill_md_path": { "type": ["string", "null"] },
+          "resolved": { "type": "boolean" }
+        }
+      }
+    },
+    "pr_number": { "type": ["integer", "null"], "minimum": 1 },
+    "pr_url": { "type": ["string", "null"] },
+    "head_sha": { "type": ["string", "null"] },
+    "merge_sha": { "type": ["string", "null"] },
+    "size": { "type": ["string", "null"], "enum": ["S", "M", "L", null] },
+    "execution_mode": { "type": "string", "enum": ["single_branch", "parallel_worktrees"] },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "PLAN",
+        "IMPLEMENT",
+        "VERIFY_PR",
+        "REVIEW",
+        "DEPLOY",
+        "DONE",
+        "ROLLED_BACK",
+        "HALTED",
+        "PREFLIGHT",
+        "PLANNING",
+        "EXECUTION",
+        "LOCAL_QA",
+        "DOCS_SYNC",
+        "PR_CI_WATCH",
+        "REVIEW_GATE",
+        "APPROVE_MERGE",
+        "DEPLOY_WATCH",
+        "LIVE_VERIFY",
+        "OBSERVABILITY_BAKE",
+        "CLOSURE",
+        "COMPLETED"
+      ]
+    },
+    "counters": {
+      "type": "object",
+      "required": ["replans", "qa_retries", "ci_retries", "review_cycles"],
+      "additionalProperties": false,
+      "properties": {
+        "replans": { "type": "integer", "minimum": 0 },
+        "plan_critiques": { "type": "integer", "minimum": 0 },
+        "qa_retries": { "type": "integer", "minimum": 0 },
+        "ci_retries": { "type": "integer", "minimum": 0 },
+        "review_cycles": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "planning": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dispatch_state": {
+          "type": "string",
+          "enum": ["IDLE", "RUNNING", "SETTLED", "LOST", "ABANDONED"]
+        },
+        "dispatch_id": { "type": ["string", "null"] },
+        "active_role": { "type": ["string", "null"], "enum": ["planner", "plan_critic", null] },
+        "last_critique_verdict": { "type": ["string", "null"], "enum": ["APPROVE", "REVISE", "HALT", null] },
+        "last_critique_round": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "budget_baseline_at": { "type": ["string", "null"], "format": "date-time" },
+    "halted_at": { "type": ["string", "null"], "format": "date-time" },
+    "paused_seconds": { "type": "number", "minimum": 0 },
+    "circuit_breaker": {
+      "type": "object",
+      "required": ["tripped", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "tripped": { "type": "boolean" },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "tasks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status", "attempts"],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "IN_PROGRESS", "DONE", "BLOCKED_REPLAN", "FAILED"]
+          },
+          "dispatch_state": {
+            "type": "string",
+            "enum": ["IDLE", "RUNNING", "SETTLED", "LOST", "ABANDONED"]
+          },
+          "dispatch_id": { "type": ["string", "null"] },
+          "session_id": { "type": ["string", "null"] },
+          "branch": { "type": ["string", "null"] },
+          "worktree_path": { "type": ["string", "null"] },
+          "commit_sha": { "type": ["string", "null"] },
+          "attempts": { "type": "integer", "minimum": 0 },
+          "failed_starts": { "type": "integer", "minimum": 0 },
+          "last_error_fingerprint": { "type": ["string", "null"] },
+          "last_recorded_signature": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "halt_reason": { "type": ["string", "null"] },
+    "started_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "from_phase", "to_phase", "note"],
+        "additionalProperties": false,
+        "properties": {
+          "timestamp": { "type": "string", "format": "date-time" },
+          "from_phase": { "type": "string" },
+          "to_phase": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

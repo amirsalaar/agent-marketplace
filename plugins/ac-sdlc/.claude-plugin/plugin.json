@@ -1,0 +1,17 @@
+{
+  "name": "ac-sdlc",
+  "version": "1.0.2",
+  "description": "Evidence-driven software delivery workflow with planning, verification, safe ship gates, and cross-vendor critique.",
+  "author": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "repository": "https://github.com/amirsalaar/agent-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "sdlc",
+    "delivery",
+    "verification",
+    "code-review"
+  ],
+  "skills": "./skills/"
+}

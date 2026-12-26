@@ -1,0 +1,18 @@
+{
+  "is_error": false,
+  "subtype": "success",
+  "result": "OK",
+  "total_cost_usd": 0.24481625,
+  "permission_denials": [],
+  "modelUsage": {
+    "claude-opus-5": {
+      "inputTokens": 2,
+      "outputTokens": 4,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 39153,
+      "costUSD": 0.24481625,
+      "canonicalModel": "claude-opus-5",
+      "provider": "bedrock"
+    }
+  }
+}

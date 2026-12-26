@@ -1,0 +1,68 @@
+{
+  "name": "agent-marketplace",
+  "owner": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "metadata": {
+    "description": "Portable Agent Plugins 1.1 and standalone Agent Skills for Claude Code, Codex, GitHub Copilot, Pi, Hermes, Antigravity, and sksync."
+  },
+  "plugins": [
+    {
+      "name": "ac-council",
+      "source": "./plugins/ac-council",
+      "description": "Cross-vendor LLM council orchestrator (/convene command + council skill) spanning GPT, Gemini via Antigravity CLI agy, and Claude.",
+      "keywords": [
+        "council",
+        "multi-model",
+        "review",
+        "decision",
+        "agy",
+        "antigravity"
+      ]
+    },
+    {
+      "name": "ac-agents",
+      "source": "./plugins/ac-agents",
+      "description": "37 specialist subagent definitions spanning engineering, cloud, data, product, and go-to-market roles.",
+      "keywords": [
+        "agents",
+        "subagents",
+        "engineering",
+        "cloud",
+        "product"
+      ]
+    },
+    {
+      "name": "ac-sdlc",
+      "source": "./plugins/ac-sdlc",
+      "description": "Evidence-driven software delivery workflow with planning, verification, safe ship gates, and cross-vendor critique.",
+      "keywords": [
+        "sdlc",
+        "delivery",
+        "verification",
+        "code-review"
+      ]
+    },
+    {
+      "name": "autonomous-swe",
+      "source": "./plugins/autonomous-swe",
+      "description": "Streamlined 6-phase Autonomous Planner/Executor SWE lifecycle plugin with dedicated headless CLI session dispatch (default) plus native subagent & Orca backends, cached multi-harness onboarding, single-branch default & shared-cache worktrees, deterministic gates, 2-role blind PR review/approval, and optional deploy verification.",
+      "keywords": [
+        "swe",
+        "planner-executor",
+        "autonomous",
+        "code-review",
+        "worktrees",
+        "deployment",
+        "antigravity",
+        "codex",
+        "copilot",
+        "pi",
+        "claude"
+      ]
+    }
+  ],
+  "renames": {
+    "ac-core": "ac-council"
+  }
+}

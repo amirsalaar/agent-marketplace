@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"{PLUGIN_ROOT}/hooks/session_start.py\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"{PLUGIN_ROOT}/hooks/pre_bash_guard.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"{PLUGIN_ROOT}/hooks/pre_edit_guard.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"{PLUGIN_ROOT}/hooks/post_write_sync.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

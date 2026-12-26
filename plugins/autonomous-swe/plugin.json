@@ -1,0 +1,49 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "autonomous-swe",
+  "version": "2.1.0",
+  "displayName": "Autonomous SWE",
+  "description": "Streamlined 6-phase Autonomous Planner/Executor SWE lifecycle plugin with dedicated headless CLI session dispatch (default) plus native subagent & Orca backends, cached multi-harness onboarding, single-branch default & shared-cache worktrees, deterministic gates, 2-role blind PR review/approval, and optional deploy verification.",
+  "author": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "repository": "https://github.com/amirsalaar/agent-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "swe",
+    "planner-executor",
+    "autonomous",
+    "code-review",
+    "worktrees",
+    "deployment",
+    "antigravity",
+    "codex",
+    "copilot",
+    "pi",
+    "claude"
+  ],
+  "suggestedPrompts": [
+    "Run /swe-setup to complete the onboarding preamble (harnesses, verified Planner/Executor/Reviewer models, and optional workflow skills).",
+    "Run the autonomous SWE lifecycle on this task from architecture planning through verified deployment.",
+    "Run /swe-watch to tend my open PR with deterministic CI triage, trusted comment filtering, and SHA-pinned base merges.",
+    "Check autonomous-swe config and harness readiness on this machine with doctor."
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Autonomous SWE",
+        "shortDescription": "Autonomous Planner/Executor SWE lifecycle with multi-agent review & deploy verification.",
+        "longDescription": "Streamlined 6-phase end-to-end software engineering workflow with cached harness/model onboarding, DAG planning, single-branch default & shared-cache worktrees, Layer 1 deterministic checks, 2-role blind review & approval, CI stewardship, and optional live deploy verification with auto-rollback.",
+        "developerName": "Amirsalar Sojoudi",
+        "category": "Development",
+        "capabilities": [
+          "planner-executor",
+          "autonomous-review",
+          "deploy-verification",
+          "multi-harness"
+        ],
+        "defaultPrompt": "Run the autonomous SWE lifecycle for this task."
+      }
+    }
+  }
+}

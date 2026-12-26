@@ -1,0 +1,2 @@
+{"timestamp":"2026-09-03T07:40:30.621Z","type":"session_meta","payload":{"cwd":"/tmp/council-probe","model_provider":"azure"}}
+{"timestamp":"2026-09-03T07:40:30.700Z","type":"turn_context","payload":{"cwd":"/tmp/council-probe","sandbox_policy":{"type":"read-only"},"model":"gpt-5.6-terra","effort":"xhigh","summary":"auto"}}

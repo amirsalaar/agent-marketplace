@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://autonomous-swe/schemas/user-config.schema.json",
+  "title": "Autonomous SWE Portable User Configuration",
+  "type": "object",
+  "required": ["config_version", "harnesses", "roles"],
+  "additionalProperties": false,
+  "properties": {
+    "config_version": { "type": "integer", "const": 1 },
+    "harnesses": {
+      "type": "object",
+      "required": ["enabled", "primary"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$" }
+        },
+        "primary": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$" },
+        "custom_cli": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "dispatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": ["cli", "native", "orca"],
+          "description": "cli (default) spawns dedicated headless CLI sessions via scripts/dispatch_cli.py; native uses harness built-in subagents; orca uses Orca orchestration."
+        },
+        "orca_cli": { "type": "string", "minLength": 1 },
+        "timeout_seconds": { "type": "integer", "minimum": 30, "maximum": 7200 }
+      }
+    },
+    "workflow_skills": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$" },
+          "path": { "type": ["string", "null"] },
+          "purpose": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "required": ["planner", "executor", "reviewer"],
+      "additionalProperties": false,
+      "properties": {
+        "planner": {
+          "allOf": [
+            { "$ref": "#/$defs/roleAssignment" },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": ["inline", "delegated"],
+                  "description": "inline runs planning directly inside the primary harness chat (default, read-only via pre_edit_guard.py); delegated dispatches swe-planner as a separate worker."
+                }
+              }
+            }
+          ]
+        },
+        "executor": { "$ref": "#/$defs/roleAssignment" },
+        "reviewer": {
+          "allOf": [
+            { "$ref": "#/$defs/roleAssignment" },
+            {
+              "type": "object",
+              "properties": {
+                "distinct_from_executor": { "type": "boolean" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "updated_at": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "roleAssignment": {
+      "type": "object",
+      "required": ["harness", "model"],
+      "properties": {
+        "harness": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$" },
+        "model": { "type": "string", "minLength": 1 },
+        "reasoning_effort": {
+          "type": ["string", "null"],
+          "enum": ["none", "off", "minimal", "low", "medium", "high", "xhigh", "max", null],
+          "description": "Reasoning/thinking effort level for this role, deterministically verified against the harness/model."
+        },
+        "reasoning": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

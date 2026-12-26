@@ -1,0 +1,39 @@
+{
+  "name": "agent-marketplace",
+  "owner": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "metadata": {
+    "description": "Portable Agent Plugins 1.1 and standalone Agent Skills for Claude Code, Codex, GitHub Copilot, Pi, Hermes, Antigravity, and sksync."
+  },
+  "plugins": [
+    {
+      "name": "ac-council",
+      "description": "Cross-vendor LLM council orchestrator (/convene command + council skill) spanning GPT, Gemini via Antigravity CLI agy, and Claude.",
+      "version": "1.0.0",
+      "source": "./plugins/ac-council",
+      "category": "Productivity"
+    },
+    {
+      "name": "ac-agents",
+      "description": "37 specialist subagent definitions spanning engineering, cloud, data, product, and go-to-market roles.",
+      "version": "1.0.0",
+      "source": "./plugins/ac-agents",
+      "category": "Engineering"
+    },
+    {
+      "name": "ac-sdlc",
+      "description": "Evidence-driven software delivery workflow with planning, verification, safe ship gates, and cross-vendor critique.",
+      "version": "1.0.2",
+      "source": "./plugins/ac-sdlc",
+      "category": "Development"
+    },
+    {
+      "name": "autonomous-swe",
+      "description": "Streamlined 6-phase Autonomous Planner/Executor SWE lifecycle plugin with dedicated headless CLI session dispatch (default) plus native subagent & Orca backends, cached multi-harness onboarding, single-branch default & shared-cache worktrees, deterministic gates, 2-role blind PR review/approval, and optional deploy verification.",
+      "version": "2.1.0",
+      "source": "./plugins/autonomous-swe",
+      "category": "Development"
+    }
+  ]
+}

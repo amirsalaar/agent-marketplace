@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://autonomous-swe/schemas/task-result.schema.json",
+  "title": "Executor Task Result",
+  "type": "object",
+  "required": ["run_id", "task_id", "status", "files_changed", "commands_run", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": { "type": "string", "minLength": 3 },
+    "task_id": { "type": "string", "pattern": "^(T[0-9]+|FIX-[0-9]+)$" },
+    "status": { "type": "string", "enum": ["DONE", "BLOCKED_REPLAN", "FAILED"] },
+    "commit_sha": { "type": ["string", "null"] },
+    "files_changed": { "type": "array", "items": { "type": "string" } },
+    "commands_run": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cmd", "exit_code"],
+        "additionalProperties": false,
+        "properties": {
+          "cmd": { "type": "string", "minLength": 1 },
+          "exit_code": { "type": "integer" },
+          "output_excerpt": { "type": "string" }
+        }
+      }
+    },
+    "summary": { "type": "string", "minLength": 5 },
+    "replan_reason": { "type": ["string", "null"] },
+    "error_fingerprint": { "type": ["string", "null"] },
+    "dispatch_id": { "type": ["string", "null"] },
+    "rebuttals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["finding_id", "reason", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "finding_id": { "type": "string", "minLength": 2 },
+          "reason": { "type": "string", "minLength": 5 },
+          "evidence": { "type": "string", "minLength": 5 }
+        }
+      }
+    }
+  }
+}

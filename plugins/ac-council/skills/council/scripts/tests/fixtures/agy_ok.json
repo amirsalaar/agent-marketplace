@@ -1,0 +1,10 @@
+{
+  "result": "OK",
+  "session_id": "agy-session-123",
+  "model": "gemini-4-argon",
+  "is_error": false,
+  "usage": {
+    "input_tokens": 12,
+    "output_tokens": 1
+  }
+}

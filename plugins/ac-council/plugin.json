@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ac-council",
+  "version": "1.0.0",
+  "description": "Cross-vendor LLM council orchestrator (/convene command + council skill) spanning GPT, Gemini via Antigravity CLI agy, and Claude.",
+  "author": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "repository": "https://github.com/amirsalaar/agent-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "council",
+    "multi-model",
+    "review",
+    "decision",
+    "agy",
+    "antigravity"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "AC Council",
+        "shortDescription": "Cross-vendor LLM council command and orchestrator.",
+        "longDescription": "Run consequential decisions through five advisors across GPT, Gemini (Antigravity CLI agy), and Claude, then synthesize the verdict.",
+        "developerName": "Amirsalar Sojoudi",
+        "category": "Productivity",
+        "capabilities": [
+          "AI Council",
+          "Multi-vendor critique"
+        ],
+        "defaultPrompt": "Convene the council to evaluate these options."
+      }
+    }
+  }
+}

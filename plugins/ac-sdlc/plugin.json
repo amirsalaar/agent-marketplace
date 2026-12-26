@@ -1,0 +1,34 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ac-sdlc",
+  "version": "1.0.2",
+  "description": "Evidence-driven software delivery workflow with planning, verification, safe ship gates, and cross-vendor critique.",
+  "author": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "repository": "https://github.com/amirsalaar/agent-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "sdlc",
+    "delivery",
+    "verification",
+    "code-review"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "AC SDLC",
+        "shortDescription": "Evidence-driven delivery workflow.",
+        "longDescription": "Plan, implement, verify, review, and safely ship one software-delivery goal.",
+        "developerName": "Amirsalar Sojoudi",
+        "category": "Productivity",
+        "capabilities": [
+          "sdlc",
+          "delivery",
+          "verification"
+        ],
+        "defaultPrompt": "Deliver this feature through the evidence-driven SDLC workflow."
+      }
+    }
+  }
+}

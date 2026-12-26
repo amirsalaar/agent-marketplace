@@ -1,0 +1,14 @@
+{
+  "name": "agent-marketplace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "bun scripts/generate-marketplace.ts",
+    "validate": "bun scripts/validate-marketplace.ts",
+    "test:marketplace": "node --test plugins/*/tests/marketplace.test.mjs",
+    "test:sdlc": "node plugins/ac-sdlc/skills/sdlc-delivery/scripts/checks.mjs",
+    "test:council": "bash plugins/ac-council/skills/council/scripts/checks.sh",
+    "test:swe": "python3 -m unittest discover -s plugins/autonomous-swe/tests -v",
+    "test": "bun run validate && bun run test:marketplace && bun run test:sdlc && bun run test:council && bun run test:swe"
+  }
+}

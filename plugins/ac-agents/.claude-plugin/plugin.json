@@ -1,0 +1,17 @@
+{
+  "name": "ac-agents",
+  "version": "1.0.0",
+  "description": "37 specialist subagent definitions spanning engineering, cloud, data, product, and go-to-market roles.",
+  "author": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "repository": "https://github.com/amirsalaar/agent-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "subagents",
+    "engineering",
+    "cloud",
+    "product"
+  ]
+}

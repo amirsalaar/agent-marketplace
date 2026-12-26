@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ac-agents",
+  "version": "1.0.0",
+  "description": "37 specialist subagent definitions spanning engineering, cloud, data, product, and go-to-market roles.",
+  "author": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "repository": "https://github.com/amirsalaar/agent-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "subagents",
+    "engineering",
+    "cloud",
+    "product"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "AC Agents",
+        "shortDescription": "37 specialist subagent definitions.",
+        "longDescription": "37 specialist subagent definitions spanning engineering, cloud, data, product, and go-to-market roles.",
+        "developerName": "Amirsalar Sojoudi",
+        "category": "Engineering",
+        "capabilities": [
+          "engineering",
+          "architecture",
+          "cloud",
+          "product",
+          "specialist-agents"
+        ],
+        "defaultPrompt": ""
+      }
+    }
+  }
+}

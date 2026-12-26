@@ -1,0 +1,29 @@
+name: Validate Marketplace & Plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Validate marketplace catalogs
+        run: bun scripts/validate-marketplace.ts
+      - name: Run plugin marketplace tests
+        run: node --test plugins/*/tests/marketplace.test.mjs
+      - name: Run ac-sdlc checks
+        run: node plugins/ac-sdlc/skills/sdlc-delivery/scripts/checks.mjs
+      - name: Run ac-council checks
+        run: bash plugins/ac-council/skills/council/scripts/checks.sh
+      - name: Run autonomous-swe unit & hook tests
+        run: python3 -m unittest discover -s plugins/autonomous-swe/tests -v

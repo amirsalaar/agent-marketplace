@@ -1,0 +1,67 @@
+# Copy to <repo-root>/.agent/repo-profile.yaml and customize for the repository.
+# User harness/model preferences live separately in ~/.config/autonomous-swe/config.json.
+
+project:
+  name: "example-service"
+  default_branch: "main"
+  branch_prefix: "agent/"
+  merge_method: "squash" # squash | merge | rebase
+
+commands:
+  preflight: "echo 'Configure preflight command (e.g. pnpm install --frozen-lockfile)'"
+  lint: "echo 'Configure lint command'"
+  typecheck: "echo 'Configure typecheck command'"
+  unit_test: "echo 'Configure unit test command'"
+  integration_test: ""
+  e2e_local: ""
+  e2e_live: "" # Supports {DEPLOY_URL} placeholder
+  build: "echo 'Configure build command'"
+  validate_diagrams: ""
+
+paths:
+  docs:
+    - "README.md"
+    - "docs/**/*.md"
+  diagrams:
+    - "docs/architecture/**/*.mmd"
+  protected:
+    - ".github/workflows/**"
+    - "infra/prod/**"
+    - "terraform/prod/**"
+    - "scripts/gates/**"
+
+deploy:
+  environments:
+    - name: "staging"
+      watch_cmd: ""     # Supports {MERGE_SHA}, exits 0 when healthy
+      url_cmd: ""       # Prints deployed base URL to stdout
+      telemetry_cmd: "" # Optional post-deploy error/5xx check
+      rollback_cmd: ""  # Executed automatically if deploy/live_verify/telemetry fails
+      bake_minutes: 5
+      auto_rollback: true
+
+budgets:
+  max_replans: 2
+  max_plan_critiques: 2
+  max_qa_retries: 2
+  max_ci_retries: 3
+  max_review_cycles: 3
+  max_wall_clock_minutes: 90
+
+review_policy:
+  reviewers_by_size:
+    S:
+      - "core"
+    M:
+      - "core"
+      - "tests"
+    L:
+      - "core"
+      - "tests"
+  require_unanimous_panel: true
+  drop_nits_after_cycle: 1
+  allow_protected_path_edits_in_plan: false # Allow executors to write protected files explicitly in plan.json (still blocks automerge unless allow_protected_path_automerge is true)
+  allow_protected_path_automerge: false
+  block_test_deletions: true
+  block_lint_suppressions: true
+  reviewer_app_status_context: "autonomous-review-gate"

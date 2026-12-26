@@ -1,0 +1,19 @@
+{
+  "name": "ac-council",
+  "version": "1.0.0",
+  "description": "Cross-vendor LLM council orchestrator (/convene command + council skill) spanning GPT, Gemini via Antigravity CLI agy, and Claude.",
+  "author": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "repository": "https://github.com/amirsalaar/agent-marketplace",
+  "license": "MIT",
+  "keywords": [
+    "council",
+    "multi-model",
+    "review",
+    "decision",
+    "agy",
+    "antigravity"
+  ],
+  "skills": "./skills/"
+}

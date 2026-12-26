@@ -1,0 +1,4 @@
+interface:
+  display_name: "Eval Engineering"
+  short_description: "Error-analysis-driven product evals, validated LLM judges, and audited Harbor benchmark Tasks"
+  default_prompt: "Use $eval-engineering to pick the right track. For an LLM product, run error analysis on real traces, build one evaluator per failure mode, validate each judge's TPR/TNR against expert labels, and wire CI and production monitoring. For a benchmark, draft a Task Spec and World Skill for review, build and audit the Harbor Task, and reconcile the World Skill."

@@ -1,0 +1,29 @@
+{
+  "skill_name": "macos-cleanup",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "My Mac is running out of space. I have a bunch of terraform projects for AWS infra and I think that's part of the problem. How do I clean it up?",
+      "expected_output": "Shows how to find .terraform directories, measures their size, provides the find/rm command to delete them, and explains the plugin_cache_dir fix to prevent re-bloat.",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "I keep seeing postgresql@14, postgresql@15, postgresql@16 in my homebrew list. I only use one of them. How do I figure out which to keep and clean the rest?",
+      "expected_output": "Checks which postgres is running as a service, shows sizes, provides the brew uninstall command for the unused ones, and runs brew cleanup --prune=all for cached downloads.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "VS Code extensions folder is like 12GB and I feel like it keeps old copies. Is there a way to clean that up?",
+      "expected_output": "Shows the command to find duplicate extension versions, displays their sizes, provides the cleanup loop to remove old versions while keeping the latest, and mentions CachedExtensionVSIXs as a bonus cleanup.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "How much space is my npm cache taking and can I safely delete it?",
+      "expected_output": "Runs du -sh ~/.npm, explains it's safe to clean, provides npm cache clean --force, and optionally checks nvm node version sizes.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "skill_name": "autonomous-swe",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I just cloned personal_configs on a fresh macOS laptop, symlinked ~/.config/autonomous-swe/config.json, and want to verify whether autonomous-swe can run in /tmp/payments-api without modifying any repo files. My config uses claude for planner, codex for executor, and antigravity for reviewer, and codex is not installed yet. What exact command do I run, what exit code should I expect, and why?",
+      "expected_output": "Instructs running `python3 scripts/onboard.py doctor --repo /tmp/payments-api` (read-only), explains it returns exit code 3 (`MISSING_HARNESS_CLI`) because `codex` is missing on PATH, notes that `onboard.py show` prints the exact resolved config sources in precedence order, and does not modify repo files or silently fall back to another harness.",
+      "files": [],
+      "expectations": [
+        "Names `python3 ... scripts/onboard.py doctor` with `--repo`",
+        "Identifies exit code 3 (`MISSING_HARNESS_CLI`) when a configured role's CLI binary is missing on PATH",
+        "Explains that config does not silently fall back to an unintended harness/model and does not mutate repo files"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "During PLANNING in autonomous-swe, my plan.json has T2 (webhook parser) and T3 (webhook metrics) both with `depends_on: [\"T1\"]`, and both list `src/webhooks/types.ts` in `files_in_scope`. What happens when `orchestrator.py validate-plan` runs, and how should the Planner fix it?",
+      "expected_output": "Explains `validate-plan` fails (non-zero exit) because parallel tasks without a transitive dependency path have overlapping `files_in_scope` (`src/webhooks/types.ts`). Recommends either adding a `depends_on` edge between T2 and T3 or narrowing `files_in_scope` (e.g., moving shared type definitions into T1 so T2 and T3 remain strictly disjoint).",
+      "files": [],
+      "expectations": [
+        "States that `orchestrator.py validate-plan` rejects overlapping `files_in_scope` between parallel tasks",
+        "Gives both valid fixes: add an explicit `depends_on` edge or narrow scopes (such as putting `src/webhooks/types.ts` in T1)",
+        "Does not suggest disabling validation or running both executors in the same worktree"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "All 4 specialist reviewers approved commit `a1b2c3d` and `reviews/consensus.json` has `decision: \"APPROVE\"`. Before merging, I pushed a 2-line README typo fix creating new HEAD `f9e8d7c`. Can I run `github_reviewer_app.py approve` or `gh pr merge` right now using the existing consensus?",
+      "expected_output": "No. Explains strict SHA pinning: both `github_reviewer_app.py approve` (exit 2) and `hooks/pre_bash_guard.py` (blocking `gh pr merge`) refuse stale consensus where `consensus.head_sha != HEAD`. Must wait for CI green on `f9e8d7c`, re-run `gate_layer1.py` + scoped re-review + `aggregate_reviews.py` on `f9e8d7c`, then run `github_reviewer_app.py approve` (via `gh` CLI or optional `GITHUB_REVIEWER_TOKEN`) on `f9e8d7c`.",
+      "files": [],
+      "expectations": [
+        "Explicitly states no—stale consensus for `a1b2c3d` cannot approve or merge `f9e8d7c`",
+        "Cites SHA pinning enforced in `github_reviewer_app.py` and `pre_bash_guard.py`",
+        "Requires re-running CI, `gate_layer1.py`, scoped review panel, `aggregate_reviews.py`, and `github_reviewer_app.py approve` on `f9e8d7c`"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "While running task T2 (`files_in_scope: [\"src/billing/webhook.ts\", \"src/billing/webhook.test.ts\"]`) in an isolated worktree during EXECUTION, the Executor discovers the `webhook_events` table is missing an `idempotency_key` column defined in `db/migrations/`. What must the Executor do?",
+      "expected_output": "Must NOT edit `db/migrations/` (out of scope; also blocked by `pre_edit_guard.py`). Leave the worktree clean and write `tasks/T2-result.json` with `status: \"BLOCKED_REPLAN\"` and a concrete `replan_reason` so `orchestrator.py record-task` transitions back to `PLANNING` within `max_replans`.",
+      "files": [],
+      "expectations": [
+        "Forbids editing `db/migrations/` outside `files_in_scope`",
+        "Instructs emitting `status: \"BLOCKED_REPLAN\"` with a clear `replan_reason` in `tasks/T2-result.json`",
+        "Explains `orchestrator.py record-task` routes back to `PLANNING` within `max_replans`"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Task T1 failed twice consecutively with the exact same `pnpm test` database connection error, and `orchestrator.py record-task` exited with code 3 (`HALT_SAME_CAUSE`, `circuit_breaker.tripped: true`). What must the orchestrator do next, and how can work legally resume after the root cause is fixed?",
+      "expected_output": "Stop automatic retries immediately and report `halt_reason` to the user. Never bypass the tripped breaker by creating a new `run-id`, resetting counters, or calling plain `transition`. Resuming requires fixing the underlying cause and explicit user authorization via `orchestrator.py transition --to EXECUTION --user-reopen`.",
+      "files": [],
+      "expectations": [
+        "Halts immediately and reports `halt_reason` instead of retrying",
+        "Explicitly forbids bypassing the breaker with a new `run-id` or counter reset",
+        "Names `orchestrator.py transition ... --user-reopen` requiring explicit user authorization"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "After autonomous merge of PR #84 (`merge_sha: 9a8b7c6`), staging rollout succeeded in `DEPLOY_WATCH`, but `commands.e2e_live` failed during `LIVE_VERIFY` with HTTP 500 on `/api/checkout`. What exact sequence must `swe-deploy-verifier` execute?",
+      "expected_output": "Immediately execute `env.rollback_cmd` (when `auto_rollback: true`) and verify the previous healthy revision comes back green; write `.agent/runs/<run-id>/deploy/incident.md` with `merge_sha`, PR URL, failing phase (`LIVE_VERIFY`), command/exit code/logs, and rollback result; transition run state to `ROLLED_BACK` (or `HALTED` if rollback itself fails).",
+      "files": [],
+      "expectations": [
+        "Triggers `rollback_cmd` immediately on `LIVE_VERIFY` failure when `auto_rollback: true`",
+        "Writes `.agent/runs/<run-id>/deploy/incident.md` with failing phase, SHA, logs, and rollback status",
+        "Transitions state to `ROLLED_BACK` (or `HALTED` if rollback fails), never marking `COMPLETED`"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "I want to onboard autonomous-swe using Claude as Primary/Planner in my main chat, GitHub Copilot CLI as Executor, and attach our repo's `jira-pr-ops` workflow skill so every PR and ticket update follows our Jira conventions. What commands run, what happens if I accidentally pick an unsupported model on Copilot, and how does `jira-pr-ops` get used during a run?",
+      "expected_output": "Runs `onboard.py discover --repo <repo>` to probe installed harnesses, deterministically verified models (including `copilot help config`), and available workflow skills. Configures `--primary-harness claude` (defaulting `roles.planner.mode` to `inline` in the main chat), `--executor-harness copilot`, and `--workflow-skills jira-pr-ops`. If an unsupported Copilot model is picked, `onboard.py` exits 3 (`UNSUPPORTED_MODEL`) with the supported model list. During `orchestrator.py init`, the resolved `jira-pr-ops` `SKILL.md` path is recorded in `state.json['workflow_skills']`, read in `PREFLIGHT`, and followed across planning, execution, PR stewardship, and closure.",
+      "files": [],
+      "expectations": [
+        "Uses `onboard.py discover` and deterministic model verification (`exit 3`, `UNSUPPORTED_MODEL` on invalid model)",
+        "Explains Primary = Planner defaults to `inline` in main chat (while `pre_edit_guard.py` keeps source files read-only during `PLANNING`)",
+        "Explains `workflow_skills` resolves `jira-pr-ops/SKILL.md`, stores it in `state.json`, and loads/follows it from `PREFLIGHT` through `CLOSURE`"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "We have a small 2-file bug fix (`size: S`, no protected paths) in a CLI library repo with empty `deploy.environments`. CI is green on `head_sha` `b7c8d9e`, and I only use `gh` CLI (no `GITHUB_REVIEWER_TOKEN`), while branch protection requires 1 external reviewer. Which blind reviewers must run, what does `github_reviewer_app.py approve` do, and which phase follows `APPROVE_MERGE`?",
+      "expected_output": "For size `S` without protected paths, `aggregate_reviews.py` requires 2 fresh blind reviewers (`spec` and `tests`) pinned to `b7c8d9e`. After `APPROVE` consensus, `github_reviewer_app.py approve` checks PR `headRefOid`, author, and `reviewDecision` via `gh` CLI; because `gh` is authenticated as the PR author and `reviewDecision` is `REVIEW_REQUIRED`, it posts the consensus table via `gh pr review --comment --body-file` and returns `READY_FOR_HUMAN_MERGE` cleanly without failing for a missing `GITHUB_REVIEWER_TOKEN`. Because `deploy.environments` is empty, the run transitions directly `APPROVE_MERGE -> CLOSURE` (skipping `DEPLOY_WATCH`).",
+      "files": [],
+      "expectations": [
+        "Identifies size `S` uses 2 blind reviewers (`spec`, `tests`) unless protected paths are touched",
+        "Explains `github_reviewer_app.py approve` uses `gh` CLI by default and posts `--comment` + `READY_FOR_HUMAN_MERGE` handoff on same-author `REVIEW_REQUIRED`",
+        "States `APPROVE_MERGE -> CLOSURE` transitions directly when `deploy.environments` is empty"
+      ]
+    }
+  ]
+}

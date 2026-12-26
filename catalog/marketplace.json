@@ -1,0 +1,60 @@
+{
+  "name": "agent-marketplace",
+  "displayName": "Agent Marketplace",
+  "description": "Portable Agent Plugins 1.1 and standalone Agent Skills for Claude Code, Codex, GitHub Copilot, Pi, Hermes, Antigravity, and sksync.",
+  "owner": {
+    "name": "Amirsalar Sojoudi"
+  },
+  "renames": {
+    "ac-core": "ac-council"
+  },
+  "plugins": [
+    {
+      "source": {
+        "type": "local",
+        "path": "./plugins/ac-council"
+      },
+      "category": "Productivity"
+    },
+    {
+      "source": {
+        "type": "local",
+        "path": "./plugins/ac-agents"
+      },
+      "category": "Engineering"
+    },
+    {
+      "source": {
+        "type": "local",
+        "path": "./plugins/ac-sdlc"
+      },
+      "category": "Development"
+    },
+    {
+      "source": {
+        "type": "local",
+        "path": "./plugins/autonomous-swe"
+      },
+      "category": "Development"
+    }
+  ],
+  "skills": [
+    { "path": "skills/business-storytelling" },
+    { "path": "skills/deep-research-delegate" },
+    { "path": "skills/eval-engineering" },
+    { "path": "skills/macos-cleanup" }
+  ],
+  "profiles": {
+    "core": {
+      "description": "Core plugins and standalone Agent Skills",
+      "plugins": ["ac-council", "ac-sdlc", "autonomous-swe"],
+      "skills": [
+        "business-storytelling",
+        "deep-research-delegate",
+        "eval-engineering",
+        "macos-cleanup"
+      ],
+      "claudePlugins": ["ac-council", "ac-agents", "ac-sdlc", "autonomous-swe"]
+    }
+  }
+}

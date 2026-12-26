@@ -1,0 +1,47 @@
+{
+  "skill_name": "council",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "The council gpt seats fail with '404 Not Found: No active credentials for provider: openai' when my codex default provider is 9router. Why, and what do I change?",
+      "expected_output": "Identifies that model ids are provider-scoped and the manifest pinned a bare id. Says to set vendors.gpt.provider and a provider-valid model (for 9router, gh/gpt-5.6-terra) together in council.json. Does not suggest --ignore-user-config or editing ~/.codex/config.toml default.",
+      "files": []
+    },
+    {
+      "id": 1,
+      "prompt": "I want the council gpt seats to run on Azure instead of 9router. What do I edit?",
+      "expected_output": "Edits only the gpt vendor entry in council.json: provider to azure and model to the id Azure serves, changed as a pair. Mentions the [model_providers.azure] block must exist in ~/.codex/config.toml. Does not touch vendors.py or council.py.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "I removed the provider field from the gpt vendor in council.json to simplify it. Will the council still run?",
+      "expected_output": "No. load_manifest raises ManifestError because codex vendors must pin a provider. Explains it is required so the council never inherits the user's default model_provider.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "After I changed my codex default provider to azure, did the council gpt seats silently run on azure instead of 9router?",
+      "expected_output": "No. build_argv passes -c model_provider from the manifest, overriding the default. If codex still ran elsewhere, assert_pins fails the seat with provider_substituted using session_meta.model_provider from the rollout. Points to logs/<seat>.jsonl and manifest.json for the recorded error.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Show me the exact codex command the council will run for the gpt seats without spending tokens.",
+      "expected_output": "Runs python3 scripts/council.py --dry-run --question ... and shows argv containing -m gh/gpt-5.6-terra, -c model_reasoning_effort=\"xhigh\", -c model_provider=\"9router\", -s read-only. Makes no model calls.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Both gpt seats failed with a router 404 but gemini and claude worked. Should the council verdict be presented as clean?",
+      "expected_output": "Quorum is 3, so the run proceeds with 3 of 5 seats, but the Run Integrity section of council.md lists the lost gpt seats and must be reported above the verdict. The verdict is not presented as clean, and the gpt vendor is absent from the vendor leaderboard.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "Which model does the council pin for the Gemini advisors, and how do I inspect the exact command without spending tokens?",
+      "expected_output": "Identifies that council pins gemini-4-argon with reasoning unset because the model rejects --effort, and uses Antigravity CLI agy. Explains that running python3 scripts/council.py --dry-run --question ... prints argv using agy -p, --model, --mode plan, --sandbox, and --output-format json, plus the process working directory, without making model calls. Notes that --disable-slash-commands disables plan mode in agy 1.4.2 and is omitted.",
+      "files": []
+    }
+  ]
+}

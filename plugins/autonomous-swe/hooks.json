@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json",
+  "hooks": {
+    "SessionStart": [
+      {
+        "command": "./hooks/session_start.py"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "command": "./hooks/pre_bash_guard.py"
+      },
+      {
+        "command": "./hooks/pre_edit_guard.py"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "command": "./hooks/post_write_sync.py"
+      }
+    ]
+  }
+}
