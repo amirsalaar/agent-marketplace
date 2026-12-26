@@ -23,7 +23,9 @@ jobs:
         run: node --test plugins/*/tests/marketplace.test.mjs
       - name: Run ac-sdlc checks
         run: node plugins/ac-sdlc/skills/sdlc-delivery/scripts/checks.mjs
-      - name: Run ac-council checks
+      - name: Run ac-council checks (offline & dry-run)
+        env:
+          COUNCIL_SKIP_CLI_PREFLIGHT: "1"
         run: bash plugins/ac-council/skills/council/scripts/checks.sh
       - name: Run autonomous-swe unit & hook tests
         run: python3 -m unittest discover -s plugins/autonomous-swe/tests -v

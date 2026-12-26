@@ -6,8 +6,10 @@ set -euo pipefail
 SKILL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$SKILL"
 
-echo "== live-run CLI preflight =="
-python3 scripts/council.py --preflight
+if [ "${COUNCIL_SKIP_CLI_PREFLIGHT:-0}" != "1" ]; then
+  echo "== live-run CLI preflight =="
+  python3 scripts/council.py --preflight
+fi
 
 echo "== unit tests =="
 python3 -m unittest discover -s scripts/tests -t . -q
@@ -38,9 +40,11 @@ echo "$OUT" | grep -q 'model_provider="9router"' || { echo "FAIL: gpt provider p
 echo "$OUT" | grep -q 'gemini-4-argon' || { echo "FAIL: agy Gemini model pin missing"; exit 1; }
 echo "$OUT" | grep -q 'claude-opus-5'          || { echo "FAIL: claude pin missing"; exit 1; }
 
-echo "== CLI prerequisites on PATH =="
-for cli in codex agy claude python3; do
-  command -v "$cli" >/dev/null || { echo "FAIL: $cli not found"; exit 1; }
-done
+if [ "${COUNCIL_SKIP_CLI_PREFLIGHT:-0}" != "1" ]; then
+  echo "== CLI prerequisites on PATH =="
+  for cli in codex agy claude python3; do
+    command -v "$cli" >/dev/null || { echo "FAIL: $cli not found"; exit 1; }
+  done
+fi
 
 echo "ALL COUNCIL CHECKS PASSED"
