@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "autonomous-swe",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "displayName": "Autonomous SWE",
   "description": "Streamlined 6-phase Autonomous Planner/Executor SWE lifecycle plugin with dedicated headless CLI session dispatch (default) plus native subagent & Orca backends, cached multi-harness onboarding, single-branch default & shared-cache worktrees, deterministic gates, 2-role blind PR review/approval, and optional deploy verification.",
   "author": {
