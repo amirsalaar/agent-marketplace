@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0 — 2026-12-27
+- **Branch-Aware Autonomous Merge Policy (`gate_layer1.py`, `templates/repo-profile.yaml`)**:
+  - Added `review_policy.automerge_branches` (default `["dev", "develop"]`) and `review_policy.prod_only_protected_paths` (default `["infra/prod/**", "terraform/prod/**"]`). When a PR targets an `automerge_branches` branch with `allow_protected_path_edits_in_plan: true` and does not touch `prod_only_protected_paths`, `gate_layer1.py` no longer forces `requires_human_merge: true` after Layer 1 + unanimous blind reviewer `APPROVE`.
+- **True Autonomous PR Merge (`github_reviewer_app.py`)**:
+  - Added `--merge`, `--profile`, and `--merge-method` to `github_reviewer_app.py approve`. When `READY_TO_MERGE`, it automatically marks draft PRs ready (`gh pr ready`) and merges (`gh pr merge --<merge_method>`), returning `status: "MERGED"` and `merge_sha`.
+  - Added opt-in `review_policy.allow_admin_merge_on_dev_branches` (default `false`) so single-user `gh` auth on `automerge_branches` can complete autonomous merge via `--admin` when branch protection reports `REVIEW_REQUIRED` after unanimous blind review.
+- **External CI/Deploy Wait Exclusion from Wall-Clock Budget (`orchestrator.py`)**:
+  - Raised default `budgets.max_wall_clock_minutes` from `90` to `180` (`0` = unlimited).
+  - Added `orchestrator.py pause-clock` and `resume-clock` (`external_wait_started_at` / `external_wait_seconds` in `state.json`) so waiting on external CI or deploy rollouts never trips wall-clock circuit breakers.
+- **Local-First E2E & Post-Merge Deploy Flow (`SKILL.md`)**:
+  - Documented running `commands.e2e_local` in `VERIFY_PR` before merge, using `github_reviewer_app.py approve --merge --profile ...` in `REVIEW`, and flowing directly into `DEPLOY` (`commands.e2e_live`) when `deploy.environments` is configured.
+
 ## 2.1.0 — 2026-12-26
 - **Dedicated Headless CLI Session Dispatch (`dispatch.backend: "cli"`, New Default; `native` & `orca` Preserved)**:
   - Added zero-dependency `scripts/dispatch_cli.py` with `run`, `batch`, and `review-panel` subcommands to spawn isolated headless CLI sessions (`codex exec`, `pi -p`, `claude -p`, `agy -p`, `copilot -p`, plus custom CLIs) across any combination of configured harnesses without requiring Orca or host subagent threads.

@@ -122,6 +122,18 @@ def evaluate_gate(
 
     allow_protected = bool(review_policy.get("allow_protected_path_automerge", False))
     allow_protected_edits_in_plan = bool(review_policy.get("allow_protected_path_edits_in_plan", False))
+    automerge_branches = [
+        str(b).strip() for b in (review_policy.get("automerge_branches") or []) if str(b).strip()
+    ]
+    prod_only_globs = list(
+        review_policy.get("prod_only_protected_paths") or ["infra/prod/**", "terraform/prod/**"]
+    )
+    base_branch_name = base_ref
+    for prefix in ("refs/remotes/origin/", "refs/heads/", "origin/"):
+        if base_branch_name.startswith(prefix):
+            base_branch_name = base_branch_name[len(prefix) :]
+            break
+    is_automerge_branch = base_branch_name in automerge_branches
     block_test_deletions = bool(review_policy.get("block_test_deletions", True))
     block_lint_suppressions = bool(review_policy.get("block_lint_suppressions", True))
 
@@ -198,10 +210,17 @@ def evaluate_gate(
                     }
                 )
 
+    prod_only_hits = [
+        p for p in protected_hits if any(match_glob(p, pat) for pat in prod_only_globs)
+    ]
+
     requires_human_merge = False
     if protected_hits and not allow_protected:
         if allow_protected_edits_in_plan:
-            requires_human_merge = True
+            if is_automerge_branch and not prod_only_hits:
+                requires_human_merge = False
+            else:
+                requires_human_merge = True
             status_str = "FAIL_FIXABLE" if violations else "PASS"
         else:
             for hit in sorted(set(protected_hits)):
@@ -224,10 +243,10 @@ def evaluate_gate(
         if requires_human_merge:
             next_step = {
                 "action": "DISPATCH_REVIEWERS",
-                "hint": "Dispatch all 4 fresh blind specialist reviewers on this exact head_sha. Protected paths were touched with allow_protected_path_automerge=false, so automerge stays blocked and human merge handoff is required.",
+                "hint": "Dispatch required blind specialist reviewers on this exact head_sha. Protected paths were touched with allow_protected_path_automerge=false, so automerge stays blocked and human merge handoff is required.",
             }
         else:
-            next_step = {"action": "DISPATCH_REVIEWERS", "hint": "Dispatch 4 fresh blind specialist reviewers on this exact head_sha."}
+            next_step = {"action": "DISPATCH_REVIEWERS", "hint": "Dispatch required blind specialist reviewers on this exact head_sha."}
     elif status_str == "HALT_PROTECTED_PATH":
         next_step = {"action": "TRANSITION_HALTED", "hint": "Protected path modified with allow_protected_path_automerge=false; halt and report."}
     else:
@@ -236,6 +255,8 @@ def evaluate_gate(
     return {
         "head_sha": resolved_head,
         "base_ref": base_ref,
+        "base_branch": base_branch_name,
+        "automerge_branch_matched": is_automerge_branch,
         "ci_status": ci_status,
         "status": status_str,
         "changed_file_count": len(changed),

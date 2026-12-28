@@ -1,11 +1,11 @@
 ---
 name: autonomous-swe
-version: 2.1.0
+version: 2.2.0
 license: Apache-2.0
 description: Use when asked to set up or run an autonomous planner/executor SWE lifecycle for a coding task through PR merge and deploy verification. Skip for questions, design-only work, or quick manual edits.
 ---
 
-# Autonomous SWE Workflow (v2.1)
+# Autonomous SWE Workflow (v2.2)
 
 Execute a streamlined, file-backed **6-phase Planner / Executor / Isolated-Verifier** state machine (`PLAN → IMPLEMENT → VERIFY_PR → REVIEW → [DEPLOY] → DONE`, with `DEPLOY` optional) featuring dedicated headless CLI worker dispatch (`dispatch.backend: "cli"`, default) alongside `native` subagents and optional `orca`, cached deterministic model verification, single-branch default with shared-cache worktrees, and 2-role blind review. Resolve `SKILL_DIR` to the directory containing this `SKILL.md` and `PLUGIN_DIR` to `SKILL_DIR/../..`.
 
@@ -27,7 +27,7 @@ Execute a streamlined, file-backed **6-phase Planner / Executor / Isolated-Verif
 6. **Respect liveness, breakers, integrity, and file-passed payloads**:
    - **Test/hook integrity**: Never delete tests, add `.skip`/`.only`/`@ts-ignore`/`eslint-disable`/`# noqa`, hardcode secrets, or pass `git commit --no-verify`.
    - **Proven liveness & single-writer planning**: Silence/timeouts never prove exit (`unverifiable != exited`). Never reuse or remove a worktree while `dispatch_state` is `RUNNING` or `LOST`. Use `orchestrator.py start-planning` / `settle-planning` in `PLAN` and `orchestrator.py prepare-task` (or `start-task`) / `settle-task` in `IMPLEMENT`.
-   - **Active-time budgets & no-bypass halts**: `max_plan_critiques` (default `2`) and `max_wall_clock_minutes` (default `90`, counting active non-`HALTED` time only) are enforced by `orchestrator.py`. Never bypass any `HALTED` state or tripped breaker by creating a fresh `run-id`; resume only via `orchestrator.py transition --to <PHASE> --user-reopen`.
+   - **Active-time budgets & no-bypass halts**: `max_plan_critiques` (default `2`) and `max_wall_clock_minutes` (default `180`, `0` = unlimited, counting active non-`HALTED` and non-external-wait time only) are enforced by `orchestrator.py`. Call `orchestrator.py pause-clock` before waiting on external CI/deploy rollouts and `resume-clock` when they finish so CI/build wait time never burns execution budget. Never bypass any `HALTED` state or tripped breaker by creating a fresh `run-id`; resume only via `orchestrator.py transition --to <PHASE> --user-reopen`.
    - **Multiline payloads**: Write multiline specs, commit messages, and PR bodies to a `/tmp/...` or `.agent/runs/<run-id>/...` file and pass `--spec-file`, `git commit -F`, or `gh pr create --body-file` (never shell heredocs `<<`).
 
 ## Mode A: Onboarding Preamble (First-Run & `/swe-setup`)
@@ -113,6 +113,8 @@ Read [references/phase-contracts.md](references/phase-contracts.md) for artifact
 3. **PR Verification & CI Stewardship (`VERIFY_PR`)**:
    - Run `pr_steward.py check-collision` first; halt if another steward holds a lock label (`claude-pr-steward-*`).
    - Never rewrite pushed PR history (`git rebase`, `git commit --amend`, `git push --force`). If behind `default_branch`, forward-merge by exact SHA via `pr_steward.py safe-merge-base` (halts on true control-plane files or protected merge conflicts; allows non-conflicting incoming repo protected paths with `requires_human_merge: true` when `allow_protected_path_edits_in_plan: true`).
+   - Run `commands.e2e_local` (if configured in `.agent/repo-profile.yaml`) before merge so E2E regressions are caught locally without waiting on a post-merge environment.
+   - Call `orchestrator.py pause-clock --run-dir "$RUN_DIR" --reason ci_wait` before waiting on remote CI (`gh pr checks --watch`), and `orchestrator.py resume-clock --run-dir "$RUN_DIR"` when CI completes.
    - Triage CI via `pr_steward.py triage-ci` (one push per round, base-branch flake check, max 1 re-run/job/SHA, never re-run deploy/publish/migrate jobs, max 3 pushes/cause). Route real test/CI failures to `swe-executor` in Fix Mode.
    - Filter external PR comments via `pr_steward.py filter-feedback` and sanitize replies via `pr_steward.py sanitize-reply`.
    - Once CI and local verification pass on current `head_sha`, transition `VERIFY_PR -> REVIEW`.
@@ -143,13 +145,14 @@ Read [references/phase-contracts.md](references/phase-contracts.md) for artifact
        --profile "$REPO_ROOT/.agent/repo-profile.yaml"
      ```
      On `REQUEST_CHANGES`, route `actionable-findings.json` to `swe-executor` in Fix Mode (transition `REVIEW -> VERIFY_PR`, verify/fix/push, then return to `REVIEW` for Cycle `N+1`).
-   - On `APPROVE`, verify PR state & publish review via `github_reviewer_app.py approve`:
+   - On `APPROVE`, verify PR state, publish review, and autonomously merge (marking draft PRs ready first) via `github_reviewer_app.py approve --merge`:
      ```bash
      python3 "$SKILL_DIR/scripts/github_reviewer_app.py" approve \
        --repo-slug "<owner/repo>" --pr "<pr-number>" \
-       --head-sha "<head-sha>" --consensus "$RUN_DIR/reviews/consensus.json"
+       --head-sha "<head-sha>" --consensus "$RUN_DIR/reviews/consensus.json" \
+       --profile "$REPO_ROOT/.agent/repo-profile.yaml" --merge
      ```
-     Merge on `READY_TO_MERGE`, or hand off cleanly on `READY_FOR_HUMAN_MERGE` (external approval required or `requires_human_merge: true`).
+     On `MERGED` (or `READY_TO_MERGE`), proceed immediately to `DEPLOY` (if `deploy.environments` is configured) or `DONE`. Only hand off to a human on `READY_FOR_HUMAN_MERGE` (e.g. `prod_only_protected_paths` modified, non-`automerge_branches` protected path, or branch protection requiring an external reviewer without `allow_admin_merge_on_dev_branches`).
 
 5. **Optional Deploy Verification (`DEPLOY`)**:
    - If `deploy.environments` is configured in `.agent/repo-profile.yaml`, transition `REVIEW -> DEPLOY` and dispatch `swe-deploy-verifier` to watch rollout, run non-destructive `commands.e2e_live`, and execute telemetry bake (triggering `rollback_cmd` -> `ROLLED_BACK` on regression).

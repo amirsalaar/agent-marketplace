@@ -28,6 +28,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from profile_loader import load_profile
+
 
 def validate_consensus(consensus_path: Path, head_sha: str) -> dict[str, Any]:
     data = json.loads(consensus_path.read_text(encoding="utf-8"))
@@ -98,7 +100,7 @@ def _fetch_pr_via_gh(repo_slug: str, pr_number: int) -> dict[str, Any]:
             "-R",
             repo_slug,
             "--json",
-            "headRefOid,author,reviewDecision,mergeStateStatus,url",
+            "headRefOid,author,reviewDecision,mergeStateStatus,url,isDraft,baseRefName",
         ]
     )
     if proc.returncode != 0:
@@ -111,6 +113,72 @@ def _fetch_login_via_gh() -> str:
     if proc.returncode != 0:
         raise RuntimeError(f"gh api user failed (run `gh auth login`): {proc.stderr.strip()}")
     return proc.stdout.strip()
+
+
+def _resolve_merge_policy(args: argparse.Namespace) -> tuple[str, list[str], bool]:
+    merge_method = str(getattr(args, "merge_method", "") or "").strip().lower()
+    automerge_branches: list[str] = []
+    allow_admin_on_dev = False
+    profile_arg = getattr(args, "profile", None)
+    if profile_arg and Path(profile_arg).is_file():
+        profile = load_profile(profile_arg)
+        if not merge_method:
+            merge_method = str((profile.get("project") or {}).get("merge_method") or "squash").strip().lower()
+        review_policy = profile.get("review_policy") or {}
+        automerge_branches = [
+            str(b).strip() for b in (review_policy.get("automerge_branches") or []) if str(b).strip()
+        ]
+        allow_admin_on_dev = bool(review_policy.get("allow_admin_merge_on_dev_branches", False))
+    if merge_method not in ("squash", "merge", "rebase"):
+        merge_method = "squash"
+    return merge_method, automerge_branches, allow_admin_on_dev
+
+
+def _execute_pr_merge(
+    repo_slug: str,
+    pr_number: int,
+    *,
+    is_draft: bool,
+    merge_method: str,
+    use_admin: bool,
+) -> tuple[bool, dict[str, Any]]:
+    ready_cmd = ["pr", "ready", str(pr_number), "-R", repo_slug]
+    merge_cmd = ["pr", "merge", str(pr_number), "-R", repo_slug, f"--{merge_method}"]
+    if use_admin:
+        merge_cmd.append("--admin")
+
+    if is_draft:
+        ready_proc = _run_gh(ready_cmd)
+        if ready_proc.returncode != 0:
+            return False, {
+                "step": "gh_pr_ready",
+                "error": ready_proc.stderr.strip() or ready_proc.stdout.strip(),
+                "command": ["gh", *ready_cmd],
+            }
+
+    merge_proc = _run_gh(merge_cmd)
+    if merge_proc.returncode != 0:
+        return False, {
+            "step": "gh_pr_merge",
+            "error": merge_proc.stderr.strip() or merge_proc.stdout.strip(),
+            "command": ["gh", *merge_cmd],
+        }
+
+    merge_sha = ""
+    view_proc = _run_gh(["pr", "view", str(pr_number), "-R", repo_slug, "--json", "mergeCommit"])
+    if view_proc.returncode == 0 and view_proc.stdout.strip():
+        try:
+            mc = (json.loads(view_proc.stdout) or {}).get("mergeCommit") or {}
+            merge_sha = str(mc.get("oid") or "").strip()
+        except Exception:
+            merge_sha = ""
+
+    return True, {
+        "merge_method": merge_method,
+        "used_admin": use_admin,
+        "was_draft": is_draft,
+        "merge_sha": merge_sha or None,
+    }
 
 
 def _cmd_approve_via_gh(args: argparse.Namespace, consensus: dict[str, Any], body: str) -> int:
@@ -134,28 +202,45 @@ def _cmd_approve_via_gh(args: argparse.Namespace, consensus: dict[str, Any], bod
     gh_user = args.gh_user.strip() if args.gh_user else _fetch_login_via_gh()
     review_decision = str(pr_info.get("reviewDecision") or "").strip().upper()
     pr_url = str(pr_info.get("url") or "")
+    is_draft = bool(pr_info.get("isDraft", False))
+    base_ref_name = str(pr_info.get("baseRefName") or "").strip()
 
+    merge_method, automerge_branches, allow_admin_on_dev = _resolve_merge_policy(args)
     same_author = bool(pr_author and gh_user and pr_author.lower() == gh_user.lower())
     requires_human_merge = bool(consensus.get("requires_human_merge", False))
+    use_admin_merge = bool(
+        not requires_human_merge
+        and same_author
+        and review_decision == "REVIEW_REQUIRED"
+        and allow_admin_on_dev
+        and base_ref_name in automerge_branches
+    )
     review_flag = "--comment" if (same_author or requires_human_merge) else "--approve"
+    needs_human = requires_human_merge or (same_author and review_decision == "REVIEW_REQUIRED" and not use_admin_merge)
 
     if args.dry_run:
         mode = "protected_path_human_handoff" if requires_human_merge else ("gh_comment_handoff" if same_author else "gh_approve")
-        print(
-            json.dumps(
-                {
-                    "dry_run": True,
-                    "mode": mode,
-                    "requires_human_merge": requires_human_merge,
-                    "gh_user": gh_user,
-                    "pr_author": pr_author,
-                    "review_decision": review_decision,
-                    "gh_command": ["gh", "pr", "review", str(args.pr), "-R", args.repo_slug, review_flag, "--body-file", "<file>"],
-                    "body": body,
-                },
-                indent=2,
-            )
-        )
+        out: dict[str, Any] = {
+            "dry_run": True,
+            "mode": mode,
+            "requires_human_merge": requires_human_merge,
+            "gh_user": gh_user,
+            "pr_author": pr_author,
+            "review_decision": review_decision,
+            "is_draft": is_draft,
+            "base_ref_name": base_ref_name,
+            "use_admin_merge": use_admin_merge,
+            "gh_command": ["gh", "pr", "review", str(args.pr), "-R", args.repo_slug, review_flag, "--body-file", "<file>"],
+            "body": body,
+        }
+        if args.merge and not needs_human:
+            if is_draft:
+                out["ready_command"] = ["gh", "pr", "ready", str(args.pr), "-R", args.repo_slug]
+            merge_cmd = ["gh", "pr", "merge", str(args.pr), "-R", args.repo_slug, f"--{merge_method}"]
+            if use_admin_merge:
+                merge_cmd.append("--admin")
+            out["merge_command"] = merge_cmd
+        print(json.dumps(out, indent=2))
         return 0
 
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as tmp:
@@ -171,11 +256,11 @@ def _cmd_approve_via_gh(args: argparse.Namespace, consensus: dict[str, Any], bod
         print(f"ERROR: gh pr review {review_flag} failed: {proc.stderr.strip() or proc.stdout.strip()}", file=sys.stderr)
         return 1
 
-    if requires_human_merge or (same_author and review_decision == "REVIEW_REQUIRED"):
+    if needs_human:
         hint = (
             "Posted consensus report via gh CLI; protected paths were modified with allow_protected_path_automerge=false so a human must review and merge."
             if requires_human_merge
-            else "Posted consensus report via gh CLI; branch protection requires an external reviewer to approve/merge."
+            else "Posted consensus report via gh CLI; branch protection requires an external reviewer to approve/merge (or set review_policy.allow_admin_merge_on_dev_branches: true / GITHUB_REVIEWER_TOKEN)."
         )
         print(
             json.dumps(
@@ -198,7 +283,43 @@ def _cmd_approve_via_gh(args: argparse.Namespace, consensus: dict[str, Any], bod
         )
         return 0
 
-    mode = "gh_comment_merge_ready" if same_author else "gh_approve"
+    mode = "gh_comment_admin_merge_ready" if use_admin_merge else ("gh_comment_merge_ready" if same_author else "gh_approve")
+    if args.merge:
+        ok, merge_info = _execute_pr_merge(
+            args.repo_slug,
+            args.pr,
+            is_draft=is_draft,
+            merge_method=merge_method,
+            use_admin=use_admin_merge,
+        )
+        if not ok:
+            print(f"ERROR: Autonomous PR merge failed at {merge_info.get('step')}: {merge_info.get('error')}", file=sys.stderr)
+            return 1
+        print(
+            json.dumps(
+                {
+                    "approved": True,
+                    "merged": True,
+                    "mode": mode,
+                    "status": "MERGED",
+                    "gh_user": gh_user,
+                    "pr_author": pr_author,
+                    "pr_url": pr_url,
+                    "head_sha": args.head_sha,
+                    "merge_sha": merge_info.get("merge_sha"),
+                    "merge_method": merge_info.get("merge_method"),
+                    "used_admin": merge_info.get("used_admin"),
+                    "was_draft": merge_info.get("was_draft"),
+                    "next": {
+                        "action": "TRANSITION_DEPLOY_OR_DONE",
+                        "hint": "PR merged autonomously. Transition REVIEW -> DEPLOY (if deploy.environments is configured) or REVIEW -> DONE.",
+                    },
+                },
+                indent=2,
+            )
+        )
+        return 0
+
     print(
         json.dumps(
             {
@@ -209,9 +330,11 @@ def _cmd_approve_via_gh(args: argparse.Namespace, consensus: dict[str, Any], bod
                 "pr_author": pr_author,
                 "pr_url": pr_url,
                 "head_sha": args.head_sha,
+                "is_draft": is_draft,
+                "use_admin_merge": use_admin_merge,
                 "next": {
                     "action": "MERGE_PR",
-                    "hint": f"Consensus verified via gh CLI ({mode}); run `gh pr merge {args.pr} -R {args.repo_slug}` to merge.",
+                    "hint": f"Consensus verified via gh CLI ({mode}); run `gh pr merge {args.pr} -R {args.repo_slug} --{merge_method}` (or pass --merge to github_reviewer_app.py approve) to merge.",
                 },
             },
             indent=2,
@@ -330,6 +453,9 @@ def main() -> int:
     p_app.add_argument("--api-base", default="https://api.github.com")
     p_app.add_argument("--gh-pr-json", default=None, help="Optional offline PR metadata JSON for testing")
     p_app.add_argument("--gh-user", default="", help="Optional authenticated gh login override for testing")
+    p_app.add_argument("--profile", default=None, help="Optional .agent/repo-profile.yaml for merge_method & branch policy")
+    p_app.add_argument("--merge-method", default="", choices=["", "squash", "merge", "rebase"])
+    p_app.add_argument("--merge", action="store_true", help="Automatically mark draft PR ready and merge when READY_TO_MERGE")
     p_app.add_argument("--dry-run", action="store_true")
     p_app.set_defaults(func=cmd_approve)
 

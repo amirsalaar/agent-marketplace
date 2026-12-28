@@ -46,7 +46,7 @@ budgets:
   max_qa_retries: 2
   max_ci_retries: 3
   max_review_cycles: 3
-  max_wall_clock_minutes: 90
+  max_wall_clock_minutes: 180 # Active execution time (excludes HALTED and external CI/deploy wait); set 0 for unlimited
 
 review_policy:
   reviewers_by_size:
@@ -60,8 +60,15 @@ review_policy:
       - "tests"
   require_unanimous_panel: true
   drop_nits_after_cycle: 1
-  allow_protected_path_edits_in_plan: false # Allow executors to write protected files explicitly in plan.json (still blocks automerge unless allow_protected_path_automerge is true)
+  allow_protected_path_edits_in_plan: false # Allow executors to write protected files explicitly in plan.json (still blocks automerge on main/prod unless allow_protected_path_automerge is true)
   allow_protected_path_automerge: false
+  automerge_branches:
+    - "dev"
+    - "develop"
+  prod_only_protected_paths:
+    - "infra/prod/**"
+    - "terraform/prod/**"
+  allow_admin_merge_on_dev_branches: false # Opt-in: allow `gh pr merge --admin` on automerge_branches when single-user gh auth hits REVIEW_REQUIRED
   block_test_deletions: true
   block_lint_suppressions: true
   reviewer_app_status_context: "autonomous-review-gate"

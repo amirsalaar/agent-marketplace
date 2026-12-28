@@ -239,7 +239,7 @@ def load_budgets(repo_root: str) -> dict[str, int]:
         "max_qa_retries": 2,
         "max_ci_retries": 3,
         "max_review_cycles": 3,
-        "max_wall_clock_minutes": 90,
+        "max_wall_clock_minutes": 180,
     }
     profile_path = Path(repo_root) / ".agent" / "repo-profile.yaml"
     if profile_path.exists():
@@ -257,17 +257,21 @@ def _check_wall_clock(
     budgets: dict[str, int],
     now: str,
 ) -> tuple[bool, float]:
-    """Enforce budgets.max_wall_clock_minutes on active (non-HALTED) time; returns (tripped, active_minutes)."""
-    limit = int(budgets.get("max_wall_clock_minutes", 90))
+    """Enforce budgets.max_wall_clock_minutes on active (non-HALTED, non-external-wait) time; returns (tripped, active_minutes)."""
+    limit = int(budgets.get("max_wall_clock_minutes", 180))
     baseline = _parse_utc(state.get("budget_baseline_at") or state.get("started_at"))
     now_dt = _parse_utc(now)
     if baseline is None or now_dt is None:
         return False, 0.0
-    paused_sec = float(state.get("paused_seconds") or 0.0)
+    paused_sec = float(state.get("paused_seconds") or 0.0) + float(state.get("external_wait_seconds") or 0.0)
     if state.get("phase") == "HALTED" and state.get("halted_at"):
         h_dt = _parse_utc(state.get("halted_at"))
         if h_dt is not None and now_dt > h_dt:
             paused_sec += (now_dt - h_dt).total_seconds()
+    if state.get("external_wait_started_at"):
+        ew_dt = _parse_utc(state.get("external_wait_started_at"))
+        if ew_dt is not None and now_dt > ew_dt:
+            paused_sec += (now_dt - ew_dt).total_seconds()
     active_sec = max(0.0, (now_dt - baseline).total_seconds() - paused_sec)
     elapsed = active_sec / 60.0
     if limit > 0 and elapsed >= limit and state.get("phase") not in TERMINAL_OR_HALTED_PHASES:
@@ -344,6 +348,8 @@ def cmd_init(args: argparse.Namespace) -> int:
         "budget_baseline_at": None,
         "halted_at": None,
         "paused_seconds": 0.0,
+        "external_wait_started_at": None,
+        "external_wait_seconds": 0.0,
         "circuit_breaker": {"tripped": False, "reason": None},
         "tasks": {},
         "halt_reason": None,
@@ -1561,6 +1567,66 @@ def cmd_transition(args: argparse.Namespace) -> int:
     return 0
 
 
+def _settle_external_wait(state: dict[str, Any], now: str) -> float:
+    started = state.get("external_wait_started_at")
+    if not started:
+        return 0.0
+    start_dt = _parse_utc(started)
+    now_dt = _parse_utc(now)
+    added = 0.0
+    if start_dt is not None and now_dt is not None and now_dt > start_dt:
+        added = (now_dt - start_dt).total_seconds()
+    state["external_wait_seconds"] = round(float(state.get("external_wait_seconds") or 0.0) + added, 3)
+    state["external_wait_started_at"] = None
+    return added
+
+
+def cmd_pause_clock(args: argparse.Namespace) -> int:
+    run_dir = Path(args.run_dir).resolve()
+    state_path = run_dir / "state.json"
+    state = read_json(state_path)
+    now = utc_now()
+    already_paused = bool(state.get("external_wait_started_at"))
+    if not already_paused:
+        state["external_wait_started_at"] = now
+        state["updated_at"] = now
+        write_json(state_path, state)
+    print(
+        json.dumps(
+            {
+                "paused": True,
+                "already_paused": already_paused,
+                "external_wait_started_at": state["external_wait_started_at"],
+                "external_wait_seconds": float(state.get("external_wait_seconds") or 0.0),
+                "reason": args.reason or "external_wait",
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def cmd_resume_clock(args: argparse.Namespace) -> int:
+    run_dir = Path(args.run_dir).resolve()
+    state_path = run_dir / "state.json"
+    state = read_json(state_path)
+    now = utc_now()
+    added = _settle_external_wait(state, now)
+    state["updated_at"] = now
+    write_json(state_path, state)
+    print(
+        json.dumps(
+            {
+                "resumed": True,
+                "added_wait_seconds": round(added, 3),
+                "external_wait_seconds": float(state.get("external_wait_seconds") or 0.0),
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     state = read_json(Path(args.run_dir).resolve() / "state.json")
     out = dict(state)
@@ -1658,6 +1724,15 @@ def main() -> int:
     p_st = sub.add_parser("status")
     p_st.add_argument("--run-dir", required=True)
     p_st.set_defaults(func=cmd_status)
+
+    p_pc = sub.add_parser("pause-clock")
+    p_pc.add_argument("--run-dir", required=True)
+    p_pc.add_argument("--reason", default="external_wait")
+    p_pc.set_defaults(func=cmd_pause_clock)
+
+    p_rc_clk = sub.add_parser("resume-clock")
+    p_rc_clk.add_argument("--run-dir", required=True)
+    p_rc_clk.set_defaults(func=cmd_resume_clock)
 
     args = parser.parse_args()
     return args.func(args)

@@ -2213,6 +2213,132 @@ class TestAutonomousSwePlugin(unittest.TestCase):
             self.assertEqual(agg.returncode, 0, agg.stdout + agg.stderr)
             self.assertEqual(json.loads(agg.stdout)["decision"], "APPROVE")
 
+    def test_v22_automerge_branches_merge_flag_and_clock_pause(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo = tmp_path / "repo"
+            repo.mkdir()
+            init_git_repo(repo)
+
+            # Create a dev branch and configure allow_protected_path_edits_in_plan + automerge_branches: ["dev"]
+            run_cmd(["git", "checkout", "-b", "dev"], cwd=repo)
+            profile_path = repo / ".agent" / "repo-profile.yaml"
+            profile_text = profile_path.read_text(encoding="utf-8")
+            profile_text = profile_text.replace(
+                "allow_protected_path_edits_in_plan: false",
+                "allow_protected_path_edits_in_plan: true",
+            ).replace(
+                "allow_admin_merge_on_dev_branches: false",
+                "allow_admin_merge_on_dev_branches: true",
+            )
+            profile_path.write_text(profile_text, encoding="utf-8")
+            run_cmd(["git", "add", ".agent/repo-profile.yaml"], cwd=repo)
+            run_cmd(["git", "commit", "-m", "enable dev automerge policy"], cwd=repo)
+
+            # Branch off dev and modify a non-prod protected path (.github/workflows/ci.yml)
+            run_cmd(["git", "checkout", "-b", "agent/r-v22"], cwd=repo)
+            (repo / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
+            (repo / ".github" / "workflows" / "ci.yml").write_text("name: ci\n", encoding="utf-8")
+            run_cmd(["git", "add", "."], cwd=repo)
+            run_cmd(["git", "commit", "-m", "update ci workflow"], cwd=repo)
+            head_sha = run_cmd(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip()
+
+            # 1. gate_layer1 against dev allows autonomous merge (requires_human_merge == False)
+            gate_dev_out = tmp_path / "gate-dev.json"
+            g_dev = run_cmd([
+                sys.executable, str(SCRIPTS / "gate_layer1.py"),
+                "--repo", str(repo), "--profile", str(profile_path),
+                "--base-ref", "dev", "--head-sha", head_sha,
+                "--ci-status", "pass", "--output", str(gate_dev_out),
+            ])
+            self.assertEqual(g_dev.returncode, 0, g_dev.stdout + g_dev.stderr)
+            g_dev_data = json.loads(gate_dev_out.read_text(encoding="utf-8"))
+            self.assertTrue(g_dev_data["automerge_branch_matched"])
+            self.assertFalse(g_dev_data["requires_human_merge"])
+
+            # 2. gate_layer1 against main STILL requires human merge
+            gate_main_out = tmp_path / "gate-main.json"
+            g_main = run_cmd([
+                sys.executable, str(SCRIPTS / "gate_layer1.py"),
+                "--repo", str(repo), "--profile", str(profile_path),
+                "--base-ref", "main", "--head-sha", head_sha,
+                "--ci-status", "pass", "--output", str(gate_main_out),
+            ])
+            self.assertEqual(g_main.returncode, 0, g_main.stdout + g_main.stderr)
+            g_main_data = json.loads(gate_main_out.read_text(encoding="utf-8"))
+            self.assertFalse(g_main_data["automerge_branch_matched"])
+            self.assertTrue(g_main_data["requires_human_merge"])
+
+            # 3. Prod-only protected path STILL requires human merge even on dev
+            (repo / "infra" / "prod").mkdir(parents=True, exist_ok=True)
+            (repo / "infra" / "prod" / "main.tf").write_text("# prod\n", encoding="utf-8")
+            run_cmd(["git", "add", "."], cwd=repo)
+            run_cmd(["git", "commit", "-m", "touch prod infra"], cwd=repo)
+            head_prod = run_cmd(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip()
+            gate_prod_out = tmp_path / "gate-prod.json"
+            g_prod = run_cmd([
+                sys.executable, str(SCRIPTS / "gate_layer1.py"),
+                "--repo", str(repo), "--profile", str(profile_path),
+                "--base-ref", "dev", "--head-sha", head_prod,
+                "--ci-status", "pass", "--output", str(gate_prod_out),
+            ])
+            self.assertEqual(g_prod.returncode, 0, g_prod.stdout + g_prod.stderr)
+            self.assertTrue(json.loads(gate_prod_out.read_text(encoding="utf-8"))["requires_human_merge"])
+
+            # 4. github_reviewer_app.py approve --merge --dry-run plans gh pr ready + gh pr merge --squash --admin on dev
+            consensus_path = tmp_path / "consensus.json"
+            consensus_path.write_text(json.dumps({
+                "head_sha": head_sha, "cycle": 1, "decision": "APPROVE",
+                "reviewers": {"core": {"verdict": "APPROVE", "model": "m", "finding_count": 0}},
+            }), encoding="utf-8")
+            pr_meta = tmp_path / "pr.json"
+            pr_meta.write_text(json.dumps({
+                "headRefOid": head_sha,
+                "author": {"login": "devuser"},
+                "reviewDecision": "REVIEW_REQUIRED",
+                "isDraft": True,
+                "baseRefName": "dev",
+                "url": "https://github.com/org/repo/pull/42",
+            }), encoding="utf-8")
+            app_res = run_cmd([
+                sys.executable, str(SCRIPTS / "github_reviewer_app.py"), "approve",
+                "--repo-slug", "org/repo", "--pr", "42",
+                "--head-sha", head_sha, "--consensus", str(consensus_path),
+                "--profile", str(profile_path), "--gh-pr-json", str(pr_meta),
+                "--gh-user", "devuser", "--merge", "--dry-run",
+            ])
+            self.assertEqual(app_res.returncode, 0, app_res.stdout + app_res.stderr)
+            app_data = json.loads(app_res.stdout)
+            self.assertTrue(app_data["use_admin_merge"])
+            self.assertEqual(app_data["ready_command"], ["gh", "pr", "ready", "42", "-R", "org/repo"])
+            self.assertEqual(app_data["merge_command"], ["gh", "pr", "merge", "42", "-R", "org/repo", "--squash", "--admin"])
+
+            # 5. orchestrator.py pause-clock / resume-clock excludes external CI wait time from wall-clock budget
+            init_res = run_cmd([
+                sys.executable, str(SCRIPTS / "orchestrator.py"), "init",
+                "--repo", str(repo), "--run-id", "r-clock", "--task", "clock test", "--base-branch", "dev",
+            ])
+            self.assertEqual(init_res.returncode, 0, init_res.stderr)
+            run_dir = repo / ".agent" / "runs" / "r-clock"
+            p_res = run_cmd([sys.executable, str(SCRIPTS / "orchestrator.py"), "pause-clock", "--run-dir", str(run_dir), "--reason", "ci_wait"])
+            self.assertEqual(p_res.returncode, 0, p_res.stderr)
+            self.assertTrue(json.loads(p_res.stdout)["paused"])
+
+            # Backdate both budget_baseline_at and external_wait_started_at by 10 hours -> active time stays ~0m
+            state_path = run_dir / "state.json"
+            st = json.loads(state_path.read_text(encoding="utf-8"))
+            st["budget_baseline_at"] = "2026-01-01T00:00:00Z"
+            st["external_wait_started_at"] = "2026-01-01T00:00:00Z"
+            state_path.write_text(json.dumps(st), encoding="utf-8")
+
+            r_res = run_cmd([sys.executable, str(SCRIPTS / "orchestrator.py"), "resume-clock", "--run-dir", str(run_dir)])
+            self.assertEqual(r_res.returncode, 0, r_res.stderr)
+            self.assertGreater(json.loads(r_res.stdout)["external_wait_seconds"], 3600)
+
+            tr_res = run_cmd([sys.executable, str(SCRIPTS / "orchestrator.py"), "transition", "--run-dir", str(run_dir), "--to", "IMPLEMENT"])
+            self.assertEqual(tr_res.returncode, 0, tr_res.stderr)
+            self.assertEqual(json.loads(tr_res.stdout)["to_phase"], "IMPLEMENT")
+
 
 if __name__ == "__main__":
     unittest.main()
